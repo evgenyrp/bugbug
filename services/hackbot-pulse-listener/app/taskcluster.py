@@ -1,6 +1,10 @@
+import json
 import logging
+import threading
 
+import httpx
 import taskcluster
+from cachetools import TTLCache, cached
 
 from app import lando
 from app.config import settings
@@ -8,6 +12,7 @@ from app.config import settings
 logger = logging.getLogger(__name__)
 
 _queue: taskcluster.Queue | None = None
+_ERRORSUMMARY_TIMEOUT = 30
 
 
 def _get_queue() -> taskcluster.Queue:
@@ -52,3 +57,30 @@ def is_action_scheduled(task: dict) -> bool:
     if not parent:
         return False
     return parent != task.get("taskGroupId")
+
+
+@cached(TTLCache(maxsize=1024, ttl=30 * 60), lock=threading.Lock())
+def errorsummary_groups(task_id: str) -> dict[str, bool] | None:
+    """``{group: passed}`` from a resolved task's errorsummary logs, or None if none."""
+    queue = _get_queue()
+    names = [
+        artifact["name"]
+        for artifact in queue.listLatestArtifacts(task_id)["artifacts"]
+        if artifact["name"].endswith("errorsummary.log")
+    ]
+    groups: dict[str, bool] = {}
+    for name in names:
+        url = queue.buildUrl("getLatestArtifact", task_id, name)
+        resp = httpx.get(url, timeout=_ERRORSUMMARY_TIMEOUT, follow_redirects=True)
+        resp.raise_for_status()
+        for line in resp.text.splitlines():
+            try:
+                entry = json.loads(line)
+            except ValueError:
+                continue
+            if entry.get("action") != "group_result" or entry.get("status") == "SKIP":
+                continue
+            group = entry.get("group")
+            if group:
+                groups[group] = groups.get(group, True) and entry["status"] == "OK"
+    return groups or None
