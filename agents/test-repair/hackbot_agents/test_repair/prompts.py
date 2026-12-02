@@ -77,6 +77,9 @@ failure commit {failure_commit}.
    is meant to fail here.
 2. Place the failure in CI history before reading any diff. The same command
    answers every CI question; the revisions it prints are the ones to pass back.
+   Filter `--group-history` and `--suspects` with `--filter '{suite_filter}'`, the
+   task label without its chunk number: a manifest moves between chunks from push
+   to push, so the chunked label hides the pushes where it ran in another chunk.
    - `--group-history <manifest> --lookback 150` for each failing manifest listed
      above: one line per push with how many tasks passed or failed the manifest,
      and a header naming the first failing and last passing push. Chunks are
