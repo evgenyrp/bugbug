@@ -1,10 +1,11 @@
-import json
 import logging
 import threading
 
-import httpx
+import mozci.data  # noqa: F401  # must precede mozci.task (circular import)
 import taskcluster
 from cachetools import TTLCache, cached
+from mozci.push import Push
+from mozci.task import Task, TestTask
 
 from app import lando
 from app.config import settings
@@ -12,7 +13,6 @@ from app.config import settings
 logger = logging.getLogger(__name__)
 
 _queue: taskcluster.Queue | None = None
-_ERRORSUMMARY_TIMEOUT = 30
 
 
 def _get_queue() -> taskcluster.Queue:
@@ -60,27 +60,19 @@ def is_action_scheduled(task: dict) -> bool:
 
 
 @cached(TTLCache(maxsize=1024, ttl=30 * 60), lock=threading.Lock())
-def errorsummary_groups(task_id: str) -> dict[str, bool] | None:
-    """``{group: passed}`` from a resolved task's errorsummary logs, or None if none."""
-    queue = _get_queue()
-    names = [
-        artifact["name"]
-        for artifact in queue.listLatestArtifacts(task_id)["artifacts"]
-        if artifact["name"].endswith("errorsummary.log")
-    ]
-    groups: dict[str, bool] = {}
-    for name in names:
-        url = queue.buildUrl("getLatestArtifact", task_id, name)
-        resp = httpx.get(url, timeout=_ERRORSUMMARY_TIMEOUT, follow_redirects=True)
-        resp.raise_for_status()
-        for line in resp.text.splitlines():
-            try:
-                entry = json.loads(line)
-            except ValueError:
-                continue
-            if entry.get("action") != "group_result" or entry.get("status") == "SKIP":
-                continue
-            group = entry.get("group")
-            if group:
-                groups[group] = groups.get(group, True) and entry["status"] == "OK"
-    return groups or None
+def group_results(
+    project: str, revision: str, task_id: str, label: str
+) -> dict[str, bool] | None:
+    """``{group: passed}`` of a completed test task, or None if it reported none.
+
+    mozci reads them from Treeherder, or from the task's errorsummary when
+    Treeherder has none. The tag is set rather than read from the task definition:
+    suites that report no groups yield none either way.
+    """
+    task = Task.create(
+        id=task_id, label=label, state="completed", tags={"tests_grouped": "1"}
+    )
+    if not isinstance(task, TestTask):
+        return None
+    task.retrieve_results(Push(revision, branch=project))
+    return {result.group: result.ok for result in task.results} or None

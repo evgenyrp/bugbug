@@ -238,7 +238,7 @@ class GroupResultsUnavailable(Exception):
     """Neither Treeherder nor the task's errorsummary has per-manifest results."""
 
 
-def failing_groups(project: str, revision: str, task_id: str) -> list[str]:
+def failing_groups(project: str, revision: str, task_id: str, label: str) -> list[str]:
     """The manifests this task reported as failing.
 
     An empty list means the task failed nothing at manifest level. Raises when the
@@ -254,7 +254,7 @@ def failing_groups(project: str, revision: str, task_id: str) -> list[str]:
         results = group_results(project, revision, refresh=True)
     groups = results.get(task_id)
     if groups is None:
-        groups = taskcluster.errorsummary_groups(task_id)
+        groups = taskcluster.group_results(project, revision, task_id, label)
     if groups is None:
         raise GroupResultsUnavailable(f"No group results for task {task_id}")
     return [

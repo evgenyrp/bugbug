@@ -90,8 +90,8 @@ def _group_status(
     The cost is that an ancestor whose failure was itself intermittent now reads as
     inherited, so such a failure is skipped rather than investigated.
 
-    A settled run of `suite` that Treeherder has no results for is read from its
-    errorsummary instead.
+    A settled run of `suite` that Treeherder has no results for is read through
+    mozci, from its errorsummary.
     """
     jobs = treeherder.config_jobs(project, rev, *config)
     results = treeherder.group_results(project, rev)
@@ -99,7 +99,7 @@ def _group_status(
     for job in jobs:
         groups = results.get(job["task_id"])
         if groups is None and _runs_suite(job, suite):
-            groups = _errorsummary_groups(job["task_id"])
+            groups = _task_group_results(project, rev, job)
         if groups and group in groups:
             recorded.append(groups[group])
     if any(recorded):
@@ -123,12 +123,12 @@ def _runs_suite(job: dict, suite: str | None) -> bool:
     )
 
 
-def _errorsummary_groups(task_id: str) -> dict[str, bool] | None:
+def _task_group_results(project: str, rev: str, job: dict) -> dict[str, bool] | None:
     try:
-        return taskcluster.errorsummary_groups(task_id)
+        return taskcluster.group_results(project, rev, job["task_id"], job["label"])
     except Exception:
         logger.warning(
-            "Could not read the errorsummary of task %s", task_id, exc_info=True
+            "Could not read the group results of task %s", job["task_id"], exc_info=True
         )
         return None
 

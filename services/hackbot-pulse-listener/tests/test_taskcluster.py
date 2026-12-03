@@ -1,7 +1,5 @@
-import json
-
-import httpx
 from app import taskcluster
+from mozci.task import GroupResult
 
 DECISION = "JAfynVmyQUSOJ1xXIdCuFg"
 
@@ -50,34 +48,22 @@ def test_get_hg_revision_maps_github_checkout_to_hg(monkeypatch):
     assert taskcluster.get_hg_revision(task) == "39b0141"
 
 
-def test_errorsummary_groups_reads_group_results(monkeypatch):
-    logs = {
-        "public/test_info/a_errorsummary.log": [
-            {"action": "test_groups", "groups": ["a.toml", "b.toml", "c.toml"]},
-            {"action": "group_result", "group": "a.toml", "status": "OK"},
-            {"action": "group_result", "group": "b.toml", "status": "ERROR"},
-            {"action": "group_result", "group": "c.toml", "status": "SKIP"},
-        ],
-        "public/test_info/b_errorsummary.log": [
-            {"action": "group_result", "group": "a.toml", "status": "TIMEOUT"},
-        ],
-    }
+def test_group_results_reads_mozci_task_results(monkeypatch):
+    def retrieve_results(task, push):
+        assert (push.branch, push.rev, task.id) == ("autoland", "a" * 40, "TASK-A")
+        task._results = [
+            GroupResult("a.toml", True, None),
+            GroupResult("b.toml", False, None),
+        ]
 
-    class Queue:
-        def listLatestArtifacts(self, task_id):
-            names = [*logs, "public/logs/live_backing.log"]
-            return {"artifacts": [{"name": name} for name in names]}
+    monkeypatch.setattr(taskcluster.TestTask, "retrieve_results", retrieve_results)
+    assert taskcluster.group_results(
+        "autoland", "a" * 40, "TASK-A", "test-linux1804-64/opt-xpcshell-1"
+    ) == {"a.toml": True, "b.toml": False}
 
-        def buildUrl(self, method, task_id, name):
-            return name
 
-    def get(url, **kwargs):
-        text = "\n".join(json.dumps(line) for line in logs[url]) + "\nnot json"
-        return httpx.Response(200, text=text, request=httpx.Request("GET", url))
-
-    monkeypatch.setattr(taskcluster, "_get_queue", Queue)
-    monkeypatch.setattr(taskcluster.httpx, "get", get)
-    assert taskcluster.errorsummary_groups("TASK-A") == {
-        "a.toml": False,
-        "b.toml": False,
-    }
+def test_group_results_of_a_non_test_task_is_none():
+    assert (
+        taskcluster.group_results("autoland", "a" * 40, "TASK-B", "build-linux64/opt")
+        is None
+    )

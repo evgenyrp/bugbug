@@ -333,7 +333,7 @@ def _process_test(body: dict, tags: dict) -> str | None:
     trigger = (project, hg_revision, task_id, label)
     whole_task = False
     try:
-        groups = treeherder.failing_groups(project, hg_revision, task_id)
+        groups = treeherder.failing_groups(project, hg_revision, task_id, label)
     except treeherder.GroupResultsUnavailable as exc:
         # Routine for a suite that reports no manifests (gtest, junit, talos, raptor,
         # jittest, ...), for a task-level failure (crash, timeout, harness error), and

@@ -1051,7 +1051,7 @@ def test_a_manifest_dedupe_costs_no_recheck(env):
 
 def _distinct_groups(env):
     """Give every task its own failing manifest, so only the gate under test applies."""
-    env.failing_groups.side_effect = lambda project, rev, task_id: [
+    env.failing_groups.side_effect = lambda project, rev, task_id, label: [
         f"{task_id}/mochitest.ini"
     ]
 

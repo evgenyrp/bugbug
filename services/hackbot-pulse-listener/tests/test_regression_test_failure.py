@@ -254,7 +254,7 @@ LABEL = "test-linux1804-64/opt-mochitest-plain-3"
 def _run_with_errorsummaries(jobs, errorsummaries):
     read = []
 
-    def errorsummary_groups(task_id):
+    def group_results(project, rev, task_id, label):
         read.append(task_id)
         return errorsummaries.get(task_id)
 
@@ -266,9 +266,7 @@ def _run_with_errorsummaries(jobs, errorsummaries):
             lambda p, rev, plat, opt: jobs.get(rev, []),
         ),
         patch.object(regression.treeherder, "group_results", lambda p, rev: {}),
-        patch.object(
-            regression.taskcluster, "errorsummary_groups", errorsummary_groups
-        ),
+        patch.object(regression.taskcluster, "group_results", group_results),
         patch.object(regression, "MAX_WAIT_SECONDS", 0),
     ):
         new = regression.new_test_failures(
