@@ -145,10 +145,15 @@ def new_tag() -> str:
 
 
 def headers(tag: str) -> dict[str, str]:
-    """A run's request headers; its conversation id keeps it on one provider's cache."""
+    """A run's request headers; its conversation id keeps it on one provider's cache.
+
+    The id is ``hackbot-<hackbot run id>-<attempt uuid>``: one hackbot run makes
+    many attempts, each its own conversation.
+    """
+    parts = ("hackbot", os.environ.get("RUN_ID"), tag.partition("=")[2])
     return {
         "Otari-Tags": tag,
-        "Otari-Conversation-Id": f"hackbot-{tag.partition('=')[2]}",
+        "Otari-Conversation-Id": "-".join(part for part in parts if part),
     }
 
 
