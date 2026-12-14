@@ -552,7 +552,7 @@ def test_oh_my_pi_events(tmp_path, monkeypatch):
     tag = provider["headers"]["Otari-Tags"]
     assert tag.startswith("hackbot_attempt=")
     conversation = provider["headers"]["Otari-Conversation-Id"]
-    assert conversation == "hackbot-run1-" + tag.removeprefix("hackbot_attempt=")
+    assert conversation == "hackbot-run1--" + tag.removeprefix("hackbot_attempt=")
     assert provider["models"][0]["contextWindow"] == 1000
     env = _env(tmp_path)
     assert "ANTHROPIC_API_KEY" not in env and env["OTARI_API_KEY"] == "k"
