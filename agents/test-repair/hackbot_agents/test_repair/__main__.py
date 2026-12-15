@@ -124,8 +124,17 @@ def _record_backout(
         ctx.actions,
         repo_name=repo_name,
         commit=result.culprit_commit,
+        task_type=investigation.harness,
+        test_path=_failing_test(investigation),
         reasoning=result.summary or None,
     )
+
+
+def _failing_test(investigation: Investigation) -> str | None:
+    """The first failing test, or its manifest when mozci names no test."""
+    for group in investigation.failing_groups:
+        return next(iter(group.tests), group.group)
+    return None
 
 
 def _record_verdict_email(
