@@ -125,7 +125,7 @@ def _resolve_config(entrypoint: Callable, config: ConfigArg) -> HackbotConfig:
         parsed = config
     else:
         path = config if isinstance(config, Path) else _discover_config_path(entrypoint)
-        parsed = load_config(path) if path else HackbotConfig()
+        parsed = load_config(path) if path else HackbotConfig.empty()
     parsed.agent_name = resolve_agent_name(entrypoint)
     return parsed
 

@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 from hackbot_runtime.config import HackbotConfig, load_config
+from pydantic import ValidationError
 
 FULL_TOML = """
 [source]
@@ -15,10 +16,12 @@ enabled = true
 objdir = "objdir-custom"
 """
 
+RUNNER = '\n[[deploy.runner]]\nname = "default"\nruntime = "cloud_run_job"\ncpu = "6"\n'
+
 
 def test_load_full_config(tmp_path):
     path = tmp_path / "hackbot.toml"
-    path.write_text(FULL_TOML)
+    path.write_text(FULL_TOML + RUNNER)
 
     cfg = load_config(path)
 
@@ -39,7 +42,7 @@ def test_missing_file_raises(tmp_path):
 
 def test_missing_tables_default_to_none(tmp_path):
     path = tmp_path / "hackbot.toml"
-    path.write_text('[source]\nrepo_url = "https://example.com/repo.git"\n')
+    path.write_text('[source]\nrepo_url = "https://example.com/repo.git"\n' + RUNNER)
 
     cfg = load_config(path)
 
@@ -51,7 +54,7 @@ def test_missing_tables_default_to_none(tmp_path):
 
 def test_firefox_defaults(tmp_path):
     path = tmp_path / "hackbot.toml"
-    path.write_text("[firefox]\n")
+    path.write_text("[firefox]\n" + RUNNER)
 
     cfg = load_config(path)
 
@@ -64,8 +67,6 @@ def test_firefox_defaults(tmp_path):
 # and the runtime reads only whether a runner has a broker: making HackbotConfig
 # strict about the rest would stop every deployed agent from starting.
 REPO_AGENT_TOMLS = sorted((Path(__file__).parents[3] / "agents").glob("*/hackbot.toml"))
-
-RUNNER = '\n[[deploy.runner]]\nname = "default"\nruntime = "cloud_run_job"\ncpu = "6"\n'
 
 
 def test_deploy_table_tells_only_whether_there_is_a_broker(tmp_path):
@@ -88,7 +89,15 @@ def test_an_agent_without_a_broker_has_none(tmp_path):
     path.write_text(FULL_TOML + RUNNER)
 
     assert not load_config(path).has_broker
-    assert not HackbotConfig().has_broker
+    assert not HackbotConfig.empty().has_broker
+
+
+def test_a_config_without_a_runner_does_not_load(tmp_path):
+    path = tmp_path / "hackbot.toml"
+    path.write_text(FULL_TOML)
+
+    with pytest.raises(ValidationError):
+        load_config(path)
 
 
 @pytest.mark.parametrize("path", REPO_AGENT_TOMLS, ids=lambda p: p.parent.name)

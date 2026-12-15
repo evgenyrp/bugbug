@@ -51,11 +51,11 @@ class RunnerConfig(BaseModel):
 class DeployConfig(BaseModel):
     """``[deploy]``: the runtime reads only which runners have a broker."""
 
-    runner: list[RunnerConfig] = []
+    runner: list[RunnerConfig]
 
 
 class HackbotConfig(BaseModel):
-    """Parsed ``hackbot.toml``. Every table is optional.
+    """Parsed ``hackbot.toml``. Every table but ``[deploy]`` is optional.
 
     An agent that does not operate on a repo omits ``[source]``; one that does
     not need Firefox omits ``[firefox]``. A missing file yields an empty config.
@@ -64,9 +64,14 @@ class HackbotConfig(BaseModel):
     source: SourceConfig | None = None
     firefox: FirefoxConfig | None = None
     tracing: TracingConfig = TracingConfig()
-    deploy: DeployConfig = DeployConfig()
+    deploy: DeployConfig
     # Set by the runtime from the entry point, not read from the toml.
     agent_name: str | None = None
+
+    @classmethod
+    def empty(cls) -> HackbotConfig:
+        """The config of an agent without a ``hackbot.toml``."""
+        return cls(deploy=DeployConfig(runner=[]))
 
     @property
     def has_broker(self) -> bool:

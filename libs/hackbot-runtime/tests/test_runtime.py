@@ -163,7 +163,9 @@ def _dummy_entry(ctx):  # stand-in entrypoint for discovery tests
 
 
 def test_config_auto_discovered_from_cwd(tmp_path, monkeypatch):
-    (tmp_path / "hackbot.toml").write_text('[source]\nrepo_url = "https://x/y.git"\n')
+    (tmp_path / "hackbot.toml").write_text(
+        '[source]\nrepo_url = "https://x/y.git"\n\n[[deploy.runner]]\nname = "default"\n'
+    )
     monkeypatch.chdir(tmp_path)
 
     assert _discover_config_path(_dummy_entry) == tmp_path / "hackbot.toml"
