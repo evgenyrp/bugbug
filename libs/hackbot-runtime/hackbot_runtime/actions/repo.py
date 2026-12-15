@@ -23,8 +23,8 @@ def record_backout(
     """Record a backout of ``commit`` (a full git sha) from ``repo_name``.
 
     ``repo_name`` is the repo's name in Lando and Phabricator, e.g. ``firefox-autoland``.
-    ``task_type`` and ``test_path`` name the failure the commit caused; the apply side
-    builds the backout's commit message from them, never from ``reasoning``.
+    ``task_type`` and ``test_path`` name the failure the commit caused; Lando builds
+    the backout's reason from them, never from ``reasoning``.
     """
     params = {"repo_name": repo_name, "commit": commit}
     if task_type:

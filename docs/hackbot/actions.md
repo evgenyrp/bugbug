@@ -68,10 +68,9 @@ Lando revert the commit through its headless API, which only backs out commits l
 the last 24 hours. The account behind `LANDO_ACCESS_TOKEN` needs
 `main.can_revert_commits`, on a repo in Lando's `REVERT_ALLOWED_REPOS`.
 
-The backout's subject gets a reason from a fixed template, e.g. `for causing xpcshell failures in
-dom/test/test_a.js`. It is built only from `task_type` and `test_path` values that match a strict
-pattern, never from `reasoning` or any model output; see `backout_reason` in
-[`repo_handler.py`](../../services/hackbot-api/app/action_handlers/repo_handler.py).
+`task_type` and `test_path` name the failure the commit caused. Lando validates them and builds
+the reason in the revert's subject from its own template, e.g. `for causing xpcshell failures in
+dom/test/test_a.js`; no free text reaches the commit message.
 
 `slack.post_message` is posted without Slack's link and media previews; they can
 be turned back on for a recorded message by passing `unfurl=True` to `record_message`.
