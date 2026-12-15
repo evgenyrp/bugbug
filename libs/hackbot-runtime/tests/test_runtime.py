@@ -365,14 +365,11 @@ class _Connection:
         return False
 
 
-def test_wait_for_broker_does_nothing_without_a_broker(monkeypatch):
+def test_wait_for_broker_needs_its_url(monkeypatch):
     monkeypatch.delenv("BROKER_URL", raising=False)
 
-    def connect(*args, **kwargs):
-        raise AssertionError("connected without a broker")
-
-    monkeypatch.setattr(runtime.socket, "create_connection", connect)
-    runtime.wait_for_broker()
+    with pytest.raises(RuntimeError, match="BROKER_URL is not set"):
+        runtime.wait_for_broker()
 
 
 def test_wait_for_broker_retries_until_the_broker_listens(monkeypatch):

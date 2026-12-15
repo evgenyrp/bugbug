@@ -218,11 +218,11 @@ def wait_for_broker(
 
     On Cloud Run the agent only starts once the broker listens. Cloud Batch
     starts the agent right after the broker, without waiting for it to be
-    ready. Without a broker there is nothing to wait for.
+    ready.
     """
     url = url if url is not None else os.environ.get("BROKER_URL")
     if not url:
-        return
+        raise RuntimeError("BROKER_URL is not set")
     parsed = urlsplit(url)
     host = parsed.hostname or "localhost"
     port = parsed.port or (443 if parsed.scheme == "https" else 80)
