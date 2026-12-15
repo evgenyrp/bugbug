@@ -3,7 +3,7 @@
 from pathlib import Path
 
 import pytest
-from hackbot_runtime.config import load_config
+from hackbot_runtime.config import HackbotConfig, load_config
 
 FULL_TOML = """
 [source]
@@ -60,25 +60,35 @@ def test_firefox_defaults(tmp_path):
     assert cfg.firefox.objdir == "objdir-ff-asan"
 
 
-# The [deploy] table belongs to tools/hackbot-deploy, not the runtime. It sits in
-# the same file, so the runtime has to keep ignoring it: making HackbotConfig
-# strict about unknown tables would stop every deployed agent from starting.
+# The [deploy] table belongs to tools/hackbot-deploy. It sits in the same file,
+# and the runtime reads only whether a runner has a broker: making HackbotConfig
+# strict about the rest would stop every deployed agent from starting.
 REPO_AGENT_TOMLS = sorted((Path(__file__).parents[3] / "agents").glob("*/hackbot.toml"))
 
+RUNNER = '\n[[deploy.runner]]\nname = "default"\nruntime = "cloud_run_job"\ncpu = "6"\n'
 
-def test_deploy_table_is_ignored(tmp_path):
+
+def test_deploy_table_tells_only_whether_there_is_a_broker(tmp_path):
     path = tmp_path / "hackbot.toml"
     path.write_text(
         FULL_TOML
-        + '\n[[deploy.runner]]\nname = "default"\nruntime = "cloud_run_job"\ncpu = "6"\n'
-        + '\n[deploy.runner.broker]\ncpu = "1"\n'
+        + RUNNER
+        + "\n[deploy.runner.broker]\n"
         + '\n[[deploy.runner]]\nname = "android"\nruntime = "cloud_batch"\n'
     )
 
     cfg = load_config(path)
 
     assert cfg.source is not None
-    assert not hasattr(cfg, "deploy")
+    assert cfg.has_broker
+
+
+def test_an_agent_without_a_broker_has_none(tmp_path):
+    path = tmp_path / "hackbot.toml"
+    path.write_text(FULL_TOML + RUNNER)
+
+    assert not load_config(path).has_broker
+    assert not HackbotConfig().has_broker
 
 
 @pytest.mark.parametrize("path", REPO_AGENT_TOMLS, ids=lambda p: p.parent.name)
