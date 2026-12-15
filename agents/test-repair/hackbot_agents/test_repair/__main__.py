@@ -131,9 +131,12 @@ def _record_backout(
 
 
 def _failing_test(investigation: Investigation) -> str | None:
-    """The first failing test, or its manifest when mozci names no test."""
+    """The first failing test, or its manifest when mozci names no test.
+
+    A reftest is named by its comparison, ``test.html == ref.html``; keep the test.
+    """
     for group in investigation.failing_groups:
-        return next(iter(group.tests), group.group)
+        return next(iter(group.tests), group.group).split(" ")[0]
     return None
 
 

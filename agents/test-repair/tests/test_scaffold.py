@@ -89,6 +89,10 @@ def test_a_backout_verdict_proposes_a_backout_on_autoland():
     [
         (["dom/test/browser_a.js", "dom/test/browser_b.js"], "dom/test/browser_a.js"),
         ([], "dom/test/browser.toml"),
+        (
+            ["layout/reftests/a.svg == layout/reftests/pass.svg"],
+            "layout/reftests/a.svg",
+        ),
     ],
 )
 def test_a_backout_names_the_failing_test(tests, test_path):
