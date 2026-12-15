@@ -29,8 +29,8 @@ class BackoutHandler:
             job_id = await client.revert_commit(
                 repo_name,
                 commit,
-                task_type=params.get("task_type"),
-                test_path=params.get("test_path"),
+                failed_task_type=params.get("failed_task_type"),
+                failed_test_path=params.get("failed_test_path"),
             )
         except LandoUnavailableError as exc:
             log.warning("Lando unavailable backing out %s: %s", commit, exc)

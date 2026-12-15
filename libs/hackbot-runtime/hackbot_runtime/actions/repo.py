@@ -16,19 +16,19 @@ def record_backout(
     *,
     repo_name: str,
     commit: str,
-    task_type: str | None = None,
-    test_path: str | None = None,
+    failed_task_type: str | None = None,
+    failed_test_path: str | None = None,
     reasoning: str | None = None,
 ) -> dict:
     """Record a backout of ``commit`` (a full git sha) from ``repo_name``.
 
     ``repo_name`` is the repo's name in Lando and Phabricator, e.g. ``firefox-autoland``.
-    ``task_type`` and ``test_path`` name the failure the commit caused; Lando builds
+    ``failed_task_type`` and ``failed_test_path`` name the failure the commit caused; Lando builds
     the backout's reason from them, never from ``reasoning``.
     """
     params = {"repo_name": repo_name, "commit": commit}
-    if task_type:
-        params["task_type"] = task_type
-    if test_path:
-        params["test_path"] = test_path
+    if failed_task_type:
+        params["failed_task_type"] = failed_task_type
+    if failed_test_path:
+        params["failed_test_path"] = failed_test_path
     return recorder.record(BACKOUT_ACTION_TYPE, params, reasoning=reasoning)

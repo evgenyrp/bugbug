@@ -124,8 +124,8 @@ def _record_backout(
         ctx.actions,
         repo_name=repo_name,
         commit=result.culprit_commit,
-        task_type=investigation.harness,
-        test_path=_failing_test(investigation),
+        failed_task_type=investigation.harness,
+        failed_test_path=_failing_test(investigation),
         reasoning=result.summary or None,
     )
 

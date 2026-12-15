@@ -25,13 +25,13 @@ def test_record_backout_records_the_failure():
         ActionsRecorder(),
         repo_name="firefox-autoland",
         commit="c" * 40,
-        task_type="xpcshell",
-        test_path="dom/test/test_a.js",
+        failed_task_type="xpcshell",
+        failed_test_path="dom/test/test_a.js",
     )
 
     assert action["params"] == {
         "repo_name": "firefox-autoland",
         "commit": "c" * 40,
-        "task_type": "xpcshell",
-        "test_path": "dom/test/test_a.js",
+        "failed_task_type": "xpcshell",
+        "failed_test_path": "dom/test/test_a.js",
     }

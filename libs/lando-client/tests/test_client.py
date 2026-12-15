@@ -187,8 +187,8 @@ async def test_revert_commit_sends_the_failure(monkeypatch):
     await _client().revert_commit(
         "firefox-autoland",
         "c" * 40,
-        task_type="xpcshell",
-        test_path="dom/test/test_a.js",
+        failed_task_type="xpcshell",
+        failed_test_path="dom/test/test_a.js",
     )
 
     assert captured["json"] == {
@@ -196,8 +196,8 @@ async def test_revert_commit_sends_the_failure(monkeypatch):
             {
                 "action": "revert",
                 "commit": "c" * 40,
-                "task_type": "xpcshell",
-                "test_path": "dom/test/test_a.js",
+                "failed_task_type": "xpcshell",
+                "failed_test_path": "dom/test/test_a.js",
             }
         ]
     }

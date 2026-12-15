@@ -35,13 +35,19 @@ def test_handler_is_registered():
 async def test_apply_reverts_the_recorded_commit(monkeypatch):
     calls = []
 
-    async def fake_revert(self, repo_name, commit, *, task_type=None, test_path=None):
-        calls.append((repo_name, commit, task_type, test_path))
+    async def fake_revert(
+        self, repo_name, commit, *, failed_task_type=None, failed_test_path=None
+    ):
+        calls.append((repo_name, commit, failed_task_type, failed_test_path))
         return 77
 
     monkeypatch.setattr(LandoClient, "revert_commit", fake_revert)
 
-    params = {**_PARAMS, "task_type": "xpcshell", "test_path": "dom/test/test_a.js"}
+    params = {
+        **_PARAMS,
+        "failed_task_type": "xpcshell",
+        "failed_test_path": "dom/test/test_a.js",
+    }
     result = await repo_handler.BackoutHandler().apply(params, _ctx())
 
     assert result.status == "applied"

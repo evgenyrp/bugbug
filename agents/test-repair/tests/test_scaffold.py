@@ -77,7 +77,7 @@ def test_a_backout_verdict_proposes_a_backout_on_autoland():
             "params": {
                 "repo_name": "firefox-autoland",
                 "commit": "c" * 40,
-                "task_type": "mochitest",
+                "failed_task_type": "mochitest",
             },
             "reasoning": "broke test",
         }
@@ -85,7 +85,7 @@ def test_a_backout_verdict_proposes_a_backout_on_autoland():
 
 
 @pytest.mark.parametrize(
-    ("tests", "test_path"),
+    ("tests", "failed_test_path"),
     [
         (["dom/test/browser_a.js", "dom/test/browser_b.js"], "dom/test/browser_a.js"),
         ([], "dom/test/browser.toml"),
@@ -95,12 +95,12 @@ def test_a_backout_verdict_proposes_a_backout_on_autoland():
         ),
     ],
 )
-def test_a_backout_names_the_failing_test(tests, test_path):
+def test_a_backout_names_the_failing_test(tests, failed_test_path):
     ctx = SimpleNamespace(actions=ActionsRecorder())
     groups = [FailingGroup(group="dom/test/browser.toml", tests=tests)]
     _record_backout(ctx, _verdict(), _investigation(failing_groups=groups))
 
-    assert ctx.actions.actions[0]["params"]["test_path"] == test_path
+    assert ctx.actions.actions[0]["params"]["failed_test_path"] == failed_test_path
 
 
 @pytest.mark.parametrize(
