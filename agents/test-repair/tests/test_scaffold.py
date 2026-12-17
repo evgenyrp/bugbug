@@ -104,6 +104,40 @@ def test_a_backout_names_the_failing_test(tests, failed_test_path):
 
 
 @pytest.mark.parametrize(
+    "test",
+    [
+        "/css/foo.html?include=bar",
+        "/dom/x.any.html#1",
+        "./dom/test/browser_a.js",
+        "dom/../etc/passwd",
+        "dom/test/",
+    ],
+)
+def test_a_test_path_lando_would_reject_is_left_out(test):
+    ctx = SimpleNamespace(actions=ActionsRecorder())
+    groups = [FailingGroup(group="dom/test/browser.toml", tests=[test])]
+    _record_backout(ctx, _verdict(), _investigation(failing_groups=groups))
+
+    params = ctx.actions.actions[0]["params"]
+    assert params["failed_task_type"] == "mochitest"
+    assert "failed_test_path" not in params
+
+
+def test_a_task_type_lando_would_reject_leaves_out_both_fields():
+    ctx = SimpleNamespace(actions=ActionsRecorder())
+    groups = [FailingGroup(group="g", tests=["dom/test/browser_a.js"])]
+    _record_backout(
+        ctx,
+        _verdict(),
+        _investigation(harness="mochitest\nBug 1", failing_groups=groups),
+    )
+
+    params = ctx.actions.actions[0]["params"]
+    assert "failed_task_type" not in params
+    assert "failed_test_path" not in params
+
+
+@pytest.mark.parametrize(
     ("result", "project"),
     [
         (_verdict(recommendation="do_not_backout"), "autoland"),
